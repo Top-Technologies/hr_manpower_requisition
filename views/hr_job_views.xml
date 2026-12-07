@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_job_form_manpower_requisition" model="ir.ui.view">
+        <field name="name">hr.job.form.manpower.requisition</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='job_description_page']/*[1]" position="before">
+                <div groups="hr_recruitment.group_hr_recruitment_user">
+                    <field name="company_id" invisible="1"/>
+                    <group string="Manpower Requisition" name="manpower_requisition">
+                        <field name="manpower_requisition_id" placeholder="Select an approved requisition"
+                            domain="[('state', '=', 'approved'), ('company_id', '=', company_id)]"
+                            options="{'no_create': True}"/>
+                    </group>
+                    <group invisible="not manpower_requisition_id">
+                        <group string="Approved Request">
+                            <field name="manpower_department_id"/>
+                            <field name="manpower_headcount"/>
+                            <field name="manpower_reason"/>
+                            <field name="manpower_start_date"/>
+                        </group>
+                        <group string="Approved Job Description">
+                            <field name="manpower_reporting_line"/>
+                            <field name="manpower_summary"/>
+                            <field name="manpower_duties"/>
+                            <field name="manpower_qualifications"/>
+                            <field name="manpower_experience"/>
+                            <field name="manpower_skills"/>
+                        </group>
+                    </group>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_hr_job_form_vacancy_end_date" model="ir.ui.view">
+        <field name="name">hr.job.form.vacancy.end.date</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='job_posting']" position="inside">
+                <field name="vacancy_end_date"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

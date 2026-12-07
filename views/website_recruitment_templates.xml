@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="job_application_linkedin_optional"
+        inherit_id="website_hr_recruitment.apply">
+        <xpath expr="//input[@name='linkedin_profile']/ancestor::div[contains(@class, 's_website_form_field')]" position="attributes">
+            <attribute name="class" remove="s_website_form_required" separator=" "/>
+        </xpath>
+        <xpath expr="//input[@name='Resume']/following-sibling::span" position="replace">
+            <span class="text-muted small">Upload your resume. LinkedIn is optional.</span>
+        </xpath>
+    </template>
+</odoo>

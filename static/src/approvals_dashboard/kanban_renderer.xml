@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="hr_manpower_requisition.ApprovalsDashboard"
+        t-inherit="web.KanbanRenderer" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_kanban_renderer') or contains(@t-attf-class, 'o_kanban_renderer')]/*[1]"
+            position="before">
+            <article t-if="showManpowerRequisitionCard and props.list.resModel === 'approval.category'"
+                class="o_kanban_record d-flex flex-row gap-3 p-3">
+                <i class="fa fa-users fa-2x text-primary" aria-hidden="true"/>
+                <div class="flex-grow-1">
+                    <h4 class="mb-3 fs-5">Manpower Requisition</h4>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button t-if="canCreateManpowerRequest" type="button" class="btn btn-primary"
+                            t-on-click="openNewManpowerRequest">New Request</button>
+                        <button type="button" class="btn btn-secondary"
+                            t-on-click="openManpowerRequests">View Requests</button>
+                    </div>
+                </div>
+            </article>
+        </xpath>
+    </t>
+</templates>

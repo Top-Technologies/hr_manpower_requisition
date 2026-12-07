@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_manpower_requester,Manpower department head,model_hr_manpower_requisition,group_manpower_requester,1,1,1,0
+access_manpower_hrmd,Manpower HRMD reviewer,model_hr_manpower_requisition,group_manpower_hrmd,1,1,0,0
+access_manpower_gm,Manpower GM approver,model_hr_manpower_requisition,group_manpower_gm,1,1,0,0
+access_manpower_recruitment,Manpower recruitment officer,model_hr_manpower_requisition,hr_recruitment.group_hr_recruitment_user,1,0,0,0

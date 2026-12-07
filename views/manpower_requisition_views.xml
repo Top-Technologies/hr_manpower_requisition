@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_manpower_requisition_list" model="ir.ui.view">
+        <field name="name">hr.manpower.requisition.list</field>
+        <field name="model">hr.manpower.requisition</field>
+        <field name="arch" type="xml">
+            <list string="Manpower Requisitions">
+                <field name="reference"/>
+                <field name="request_date"/>
+                <field name="job_position_id"/>
+                <field name="department_id"/>
+                <field name="headcount"/>
+                <field name="reason" optional="hide"/>
+                <field name="start_date" optional="show"/>
+                <field name="requested_by_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'requested'"
+                    decoration-warning="state == 'checked'" decoration-success="state == 'approved'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_manpower_requisition_form" model="ir.ui.view">
+        <field name="name">hr.manpower.requisition.form</field>
+        <field name="model">hr.manpower.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Manpower Requisition">
+                <header>
+                    <button name="action_check" type="object" string="Mark Checked" class="oe_highlight"
+                        groups="hr_manpower_requisition.group_manpower_hrmd" invisible="state != 'requested'"/>
+                    <button name="action_approve" type="object" string="Approve" class="oe_highlight"
+                        groups="hr_manpower_requisition.group_manpower_gm" invisible="state != 'checked'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="requested,checked,approved" readonly="1"/>
+                </header>
+                <sheet>
+                    <field name="can_edit_request" invisible="1"/>
+                    <field name="can_edit_description" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="job_position_id"/>
+                        <h1>
+                            <field name="job_position_id" required="1"
+                                domain="[('company_id', 'in', [False, company_id]), ('department_id', 'in', [False, department_id])]"
+                                options="{'no_create': True}" readonly="id and not can_edit_request"/>
+                            <field name="position" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="reference" string="Request Reference" invisible="not reference"/>
+                            <field name="department_id" options="{'no_open': True}"/>
+                            <field name="requested_by_id" options="{'no_open': True}"/>
+                            <field name="request_date"/>
+                        </group>
+                        <group>
+                            <field name="headcount" readonly="id and not can_edit_request"/>
+                            <field name="reason" readonly="id and not can_edit_request"/>
+                            <field name="start_date" readonly="id and not can_edit_request"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="job_description" string="Job Description">
+                            <group>
+                                <field name="reporting_line" readonly="not can_edit_description"/>
+                                <field name="job_summary" readonly="not can_edit_description"/>
+                                <field name="duties" readonly="not can_edit_description"/>
+                                <field name="qualifications" readonly="not can_edit_description"/>
+                                <field name="experience" readonly="not can_edit_description"/>
+                                <field name="skills" readonly="not can_edit_description"/>
+                                <field name="job_description_filename" invisible="1"/>
+                                <field name="job_description_file" filename="job_description_filename"
+                                    readonly="not can_edit_description"/>
+                            </group>
+                        </page>
+                        <page name="approval_history" string="Approvals" invisible="state == 'requested'">
+                            <group>
+                                <group>
+                                    <field name="checked_by_id"/>
+                                    <field name="checked_on"/>
+                                </group>
+                                <group invisible="state != 'approved'">
+                                    <field name="approved_by_id"/>
+                                    <field name="approved_on"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_manpower_requisition_search" model="ir.ui.view">
+        <field name="name">hr.manpower.requisition.search</field>
+        <field name="model">hr.manpower.requisition</field>
+        <field name="arch" type="xml">
+            <search string="Manpower Requisitions">
+                <field name="reference"/>
+                <field name="position"/>
+                <field name="job_position_id"/>
+                <field name="department_id"/>
+                <filter name="requested" string="Requested" domain="[('state', '=', 'requested')]"/>
+                <filter name="checked" string="Checked" domain="[('state', '=', 'checked')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_manpower_requisition" model="ir.actions.act_window">
+        <field name="name">Manpower Requisitions</field>
+        <field name="res_model">hr.manpower.requisition</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_manpower_requisition_search"/>
+    </record>
+
+    <record id="action_new_manpower_requisition" model="ir.actions.act_window">
+        <field name="name">New Manpower Requisition</field>
+        <field name="res_model">hr.manpower.requisition</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_manpower_requisition_form"/>
+    </record>
+</odoo>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_manpower_requisition" model="ir.module.category">
+        <field name="name">Manpower Requisition</field>
+    </record>
+
+    <record id="privilege_manpower_requester" model="res.groups.privilege">
+        <field name="name">Manpower Department Requests</field>
+        <field name="category_id" ref="module_category_manpower_requisition"/>
+    </record>
+    <record id="privilege_manpower_hrmd" model="res.groups.privilege">
+        <field name="name">Manpower HR Review</field>
+        <field name="category_id" ref="module_category_manpower_requisition"/>
+    </record>
+    <record id="privilege_manpower_gm" model="res.groups.privilege">
+        <field name="name">Manpower GM Approval</field>
+        <field name="category_id" ref="module_category_manpower_requisition"/>
+    </record>
+
+    <record id="group_manpower_requester" model="res.groups">
+        <field name="name">Department / Service Head</field>
+        <field name="privilege_id" ref="privilege_manpower_requester"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_manpower_hrmd" model="res.groups">
+        <field name="name">HRMD Reviewer</field>
+        <field name="privilege_id" ref="privilege_manpower_hrmd"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_manpower_gm" model="res.groups">
+        <field name="name">GM Approver</field>
+        <field name="privilege_id" ref="privilege_manpower_gm"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="rule_manpower_company" model="ir.rule">
+        <field name="name">Manpower requisitions in allowed companies</field>
+        <field name="model_id" ref="model_hr_manpower_requisition"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_manpower_requester_own" model="ir.rule">
+        <field name="name">Department heads access their own requisitions</field>
+        <field name="model_id" ref="model_hr_manpower_requisition"/>
+        <field name="groups" eval="[(4, ref('group_manpower_requester'))]"/>
+        <field name="domain_force">[('requested_by_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_manpower_review" model="ir.rule">
+        <field name="name">HRMD and GM access company requisitions</field>
+        <field name="model_id" ref="model_hr_manpower_requisition"/>
+        <field name="groups" eval="[(4, ref('group_manpower_hrmd')), (4, ref('group_manpower_gm'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_manpower_recruitment_approved" model="ir.rule">
+        <field name="name">Recruitment officers read approved requisitions</field>
+        <field name="model_id" ref="model_hr_manpower_requisition"/>
+        <field name="groups" eval="[(4, ref('hr_recruitment.group_hr_recruitment_user'))]"/>
+        <field name="domain_force">[('state', '=', 'approved')]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>
