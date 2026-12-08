@@ -30,7 +30,7 @@ SYSTEM_FIELDS = {
 class HrManpowerRequisition(models.Model):
     _name = "hr.manpower.requisition"
     _description = "Manpower Requisition"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "mail.activity.mixin"]
     _rec_name = "reference"
     _rec_names_search = ["reference", "position"]
     _order = "request_date desc, id desc"
@@ -141,7 +141,14 @@ class HrManpowerRequisition(models.Model):
                 raise ValidationError(_("Select a job position."))
             values.update(job_position_id=job.id, position=job.name)
             prepared_values.append(values)
-        return super().create(prepared_values)
+        requests = super().create(prepared_values)
+        for request in requests:
+            request._schedule_role_activity(
+                HRMD_GROUP,
+                "Review manpower requisition",
+                _("Review and complete the job description for this manpower request."),
+            )
+        return requests
 
     @api.onchange("job_position_id")
     def _onchange_job_position_id(self):
@@ -192,17 +199,76 @@ class HrManpowerRequisition(models.Model):
         if self.state != expected_state:
             raise UserError(_("This action is unavailable in the current requisition state."))
 
+    def _schedule_role_activity(self, group_xmlid, summary, note, users=None):
+        """Schedule one linked activity per eligible internal user, without duplicates."""
+        self.ensure_one()
+        group = self.env.ref(group_xmlid)
+        company_users = self.env["res.users"].sudo().search([
+            ("all_group_ids", "in", group.id),
+            ("active", "=", True),
+            ("share", "=", False),
+            ("company_ids", "in", self.company_id.id),
+        ])
+        if users is not None:
+            company_users &= users
+        if not company_users:
+            return self.env["mail.activity"]
+
+        activity_model_id = self.env["ir.model"]._get_id(self._name)
+        activity_type = self.env.ref("mail.mail_activity_data_todo")
+        Activity = self.env["mail.activity"].sudo()
+        created = Activity
+        for user in company_users:
+            duplicate = Activity.search([
+                ("res_model_id", "=", activity_model_id),
+                ("res_id", "=", self.id),
+                ("activity_type_id", "=", activity_type.id),
+                ("user_id", "=", user.id),
+                ("summary", "=", summary),
+            ], limit=1)
+            if duplicate:
+                continue
+            created |= Activity.create({
+                "res_model_id": activity_model_id,
+                "res_id": self.id,
+                "activity_type_id": activity_type.id,
+                "user_id": user.id,
+                "summary": summary,
+                "note": note,
+                "date_deadline": fields.Date.context_today(self),
+            })
+        return created
+
+    def _complete_role_activities(self, summary):
+        self.ensure_one()
+        activities = self.env["mail.activity"].sudo().search([
+            ("res_model", "=", self._name),
+            ("res_id", "=", self.id),
+            ("summary", "=", summary),
+        ])
+        if activities:
+            activities.action_done()
+        return activities
+
     def action_check(self):
         self._check_transition(HRMD_GROUP, "requested")
         if not self.job_position_id:
             raise UserError(_("Select a job position before checking the requisition."))
         if any(not (self[field_name] or "").strip() for field_name in DESCRIPTION_TEXT_FIELDS):
             raise UserError(_("Complete all six job description fields."))
-        return super().write({
+        result = super().write({
             "state": "checked",
             "checked_by_id": self.env.uid,
             "checked_on": fields.Datetime.now(),
         })
+        for request in self:
+            request._complete_role_activities("Review manpower requisition")
+            request._schedule_role_activity(
+                GM_GROUP,
+                "Approve manpower requisition",
+                _("Review the checked manpower requisition and approve or follow up."),
+            )
+        return result
 
     def action_approve(self):
         self._check_transition(GM_GROUP, "checked")
@@ -210,9 +276,28 @@ class HrManpowerRequisition(models.Model):
         reference = self.env.ref(
             "hr_manpower_requisition.seq_manpower_requisition"
         ).sudo().with_context(ir_sequence_date=approval_date).next_by_id(sequence_date=approval_date)
-        return super().write({
+        result = super().write({
             "state": "approved",
             "reference": reference,
             "approved_by_id": self.env.uid,
             "approved_on": fields.Datetime.now(),
         })
+        for request in self:
+            request._complete_role_activities("Approve manpower requisition")
+            job_recruiter = request.job_position_id.sudo().user_id
+            recruiters = self.env["res.users"].sudo().search([
+                ("all_group_ids", "in", self.env.ref(
+                    "hr_recruitment.group_hr_recruitment_user"
+                ).id),
+                ("active", "=", True),
+                ("share", "=", False),
+                ("company_ids", "in", request.company_id.id),
+            ])
+            responsible = job_recruiter & recruiters if job_recruiter else recruiters
+            request._schedule_role_activity(
+                "hr_recruitment.group_hr_recruitment_user",
+                "Create recruitment job from manpower requisition",
+                _("Create or update the recruitment job using this approved manpower request."),
+                users=responsible,
+            )
+        return result

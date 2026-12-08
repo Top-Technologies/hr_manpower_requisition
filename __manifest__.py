@@ -1,10 +1,10 @@
 {
     "name": "Manpower Requisition",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.1.1",
     "category": "Human Resources/Recruitment",
     "summary": "Department requisitions, HRMD checks, and GM approval for recruitment",
     "author": "Top Technologies",
-    "depends": ["approvals", "website_hr_recruitment", "web"],
+    "depends": ["approvals", "mail", "website_hr_recruitment", "web"],
     "data": [
         "security/manpower_requisition_security.xml",
         "security/ir.model.access.csv",
