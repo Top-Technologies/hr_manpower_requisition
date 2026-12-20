@@ -1,6 +1,7 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
+from odoo.tools.mail import html2plaintext
 
 
 REQUESTER_GROUP = "hr_manpower_requisition.group_manpower_requester"
@@ -140,6 +141,8 @@ class HrManpowerRequisition(models.Model):
             if not job:
                 raise ValidationError(_("Select a job position."))
             values.update(job_position_id=job.id, position=job.name)
+            values["job_summary"] = (vals["job_summary"] if "job_summary" in vals
+                                     and self.env.user.has_group(HRMD_GROUP) else self._job_summary(job))
             prepared_values.append(values)
         requests = super().create(prepared_values)
         for request in requests:
@@ -150,10 +153,15 @@ class HrManpowerRequisition(models.Model):
             )
         return requests
 
+    @api.model
+    def _job_summary(self, job):
+        return html2plaintext(job.description or "").strip() or False
+
     @api.onchange("job_position_id")
     def _onchange_job_position_id(self):
         if self.job_position_id:
             self.position = self.job_position_id.name
+        self.job_summary = self._job_summary(self.job_position_id) if self.job_position_id else False
 
     @api.constrains("position")
     def _check_position(self):
@@ -180,6 +188,11 @@ class HrManpowerRequisition(models.Model):
         if vals.get("job_position_id"):
             job = self.env["hr.job"].browse(vals["job_position_id"])
             vals = dict(vals, position=job.name)
+            if "job_summary" not in vals:
+                changed = self.filtered(lambda request: request.job_position_id != job)
+                if changed:
+                    super(HrManpowerRequisition, changed).write(dict(vals, job_summary=self._job_summary(job)))
+                    self = self - changed
         return super().write(vals)
 
     def _lock_for_workflow(self):
@@ -254,8 +267,6 @@ class HrManpowerRequisition(models.Model):
         self._check_transition(HRMD_GROUP, "requested")
         if not self.job_position_id:
             raise UserError(_("Select a job position before checking the requisition."))
-        if any(not (self[field_name] or "").strip() for field_name in DESCRIPTION_TEXT_FIELDS):
-            raise UserError(_("Complete all six job description fields."))
         result = super().write({
             "state": "checked",
             "checked_by_id": self.env.uid,
