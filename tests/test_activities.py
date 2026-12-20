@@ -103,3 +103,30 @@ class TestManpowerActivities(TransactionCase):
             users=self.recruiter,
         )
         self.assertEqual(len(self._activities(request, recruitment_summary)), 1)
+
+    def test_position_summary_and_optional_description(self):
+        department = self.env["hr.department"].create({
+            "name": "Other Department", "company_id": self.company.id,
+        })
+        job = self.env["hr.job"].create({
+            "name": "Other Position", "company_id": self.company.id,
+            "department_id": department.id, "description": "<p>Review &amp; report</p>",
+        })
+        Request = self.env["hr.manpower.requisition"].with_company(self.company).with_user(self.requester)
+        self.assertIn(job, Request.env["hr.job"].search([("company_id", "=", self.company.id)]))
+        draft = Request.new({"job_position_id": job.id})
+        draft._onchange_job_position_id()
+        self.assertEqual(draft.job_summary, "Review & report")
+        request = Request.create({
+            "job_position_id": job.id, "reason": "additional", "start_date": "2027-01-01",
+        })
+        self.assertEqual(request.job_summary, draft.job_summary)
+        request.with_user(self.hrmd).write({"job_summary": "HR revision"})
+        request.write({"headcount": 2, "job_position_id": job.id})
+        self.assertEqual(request.job_summary, "HR revision")
+        self.assertEqual(job.description, "<p>Review &amp; report</p>")
+        request.write({"job_position_id": self.job.id})
+        self.assertFalse(request.job_summary)
+        request.with_user(self.hrmd).action_check()
+        request.with_user(self.gm).action_approve()
+        self.assertEqual(request.state, "approved")
